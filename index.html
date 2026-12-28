@@ -1,0 +1,127 @@
+<!doctype html><html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
+<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#100e20">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; font-src blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Для тебя</title>
+<style id="welcome">
+*{box-sizing:border-box}
+body{margin:0;color:#fff4db;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;background:#100e20}
+#gate{display:grid;place-items:center;min-height:100vh;min-height:100dvh;padding:24px 0;background:radial-gradient(ellipse at 50% 34%,#29234d,transparent 71%),linear-gradient(160deg,#111332,#100d1c 68%,#29111d);text-align:center;position:relative;overflow:hidden}
+#gate:before{content:"";position:absolute;inset:0;background:repeating-radial-gradient(circle at 50% 36%,transparent 0 62px,#ffbb9b12 62.5px 63px);mask-image:linear-gradient(black,transparent 76%)}
+form{position:relative;width:min(84vw,340px)}
+svg{width:clamp(99px,22vh,197px);display:block;margin:auto;overflow:visible}
+h1{font-size:clamp(40px,12vw,56px);letter-spacing:-.055em;margin:12px auto 28px;line-height:1;font-weight:650}
+em{font:italic 1.04em Georgia,serif;color:#ffbea0}
+label{font-size:16px;display:block;margin-bottom:15px}
+input,button{width:100%;height:58px;border-radius:17px;color:inherit;appearance:none}
+input{display:block;color:#ffeddb;background:#100f2088;border:1px solid #fff4db68;font:25px -apple-system,Arial,sans-serif;letter-spacing:13px;text-align:center;padding:0 0 0 13px;outline:none}
+input::placeholder{color:#ffebda65}
+input:focus{border-color:#ffbe9f}
+button{margin-top:12px;border:0;background:#ffeacf;color:#26152a;font-weight:650;font-size:18px;cursor:pointer}
+button:active{background:#ffbf9d}
+p{min-height:38px;line-height:1.35;color:#ffd2bb;font-size:15px;margin:17px auto 0}
+#spark{transform-origin:100px 100px;animation:beat 2.4s ease-in-out infinite}
+@keyframes beat{0%,30%,100%{transform:scale(1)}9%{transform:scale(1.09)}17%{transform:scale(1.02)}24%{transform:scale(1.065)}}
+@media(prefers-reduced-motion:reduce){#spark{animation:none}}
+@media(max-height:520px){svg{display:none}h1{font-size:38px;margin:0 auto 18px}}
+</style></head>
+<body><main id="gate">
+<form autocomplete="off">
+<svg viewBox="0 0 200 200" stroke="#ffb394" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<circle cx="100" cy="100" r="85" opacity=".32"/><circle cx="100" cy="100" r="66" opacity=".56"/><circle cx="100" cy="100" r="47"/>
+<path d="M100 6v20m0 148v20M6 100h20m148 0h20"/>
+<g id="spark"><path fill="#f4534f" stroke="#ff7b5c" d="M100 131C91 122 67 106 67 88C67 67 92 66 100 82C109 65 133 68 133 88C133 105 109 122 100 131Z"/>
+<path d="M78 90q1-9 10-10" stroke="#ffe6cb" stroke-width="3"/></g>
+<path d="M100 100L176 24M158 42l1-17L178 6l-2 18 18-2-19 19z" stroke="#fff0d6" stroke-width="3"/>
+<path d="M36 37h15m-7.5-7.5v15M151 159h14m-7-7v14" stroke-width="2"/>
+</svg>
+<h1>Это <em>тебе</em></h1>
+<div id="fields"><label for="code">Введи шесть цифр</label>
+<input id="code" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="••••••" autocomplete="off" required enterkeyhint="go">
+<button type="submit">Открыть</button></div>
+<p role="status" aria-live="polite"></p><noscript>Для просмотра включи JavaScript в браузере.</noscript>
+</form></main>
+<script>
+(()=>{
+const f=document.querySelector('form'), field=document.getElementById('code'), status=f.querySelector('p'), button=f.querySelector('button')
+const utf=new TextEncoder(), decode=new TextDecoder()
+const secret=location.hash.slice(1)
+if(!/^[a-f0-9]{32}$/.test(secret)){
+ document.getElementById('fields').hidden=true
+ status.textContent='Открой полную ссылку из сообщения'
+ return
+}
+field.oninput=()=>{field.value=field.value.replace(/[^0-9]/g,'');status.textContent=''}
+async function readFile(file){
+ for(let attempt=0;attempt<2;attempt++){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000)
+  try{
+   const r=await fetch('./'+file,{credentials:'omit',signal:controller.signal,cache:attempt?'reload':'default',redirect:'error'})
+   if(!r.ok)throw Error('network')
+   const buf=new Uint8Array(await r.arrayBuffer())
+   if(buf.length<29)throw Error('empty')
+   return buf
+  }catch(e){if(attempt)throw e}finally{clearTimeout(timer)}
+ }
+}
+f.onsubmit=async e=>{
+ e.preventDefault()
+ if(button.disabled||field.value.length!==6)return
+ button.disabled=true;field.readOnly=true;field.blur()
+ button.textContent='Проверяю…'
+ const urls=new Map()
+ let entered=false
+ try{
+  const material=await crypto.subtle.importKey('raw',utf.encode(secret+':'+field.value),'PBKDF2',false,['deriveKey'])
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:new Uint8Array([21, 165, 149, 231, 205, 201, 165, 106, 99, 71, 225, 145, 60, 243, 19, 80]),iterations:600000},material,{name:'AES-GCM',length:256},false,['decrypt'])
+  async function get(name){
+   const b=await readFile(name)
+   return crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12),additionalData:utf.encode(name)},key,b.subarray(12))
+  }
+  const m=JSON.parse(decode.decode(await get('start.bin')))
+  entered=true
+  field.value=''
+  const queue=m.chunks.slice()
+  let done=0
+  button.textContent='Открываю…'
+  const advance=()=>status.textContent='Загружаю историю · '+Math.round(100*done/m.chunks.length)+'%'
+  advance()
+  async function worker(){
+   while(queue.length){
+    const [name,files]=queue.shift(),buf=await get(name)
+    for(const [path,[offset,size,type]] of Object.entries(files))
+     urls.set(path,URL.createObjectURL(new Blob([new Uint8Array(buf,offset,size)],{type})))
+    done++;advance()
+   }
+  }
+  const results=await Promise.allSettled([worker(),worker(),worker(),worker()])
+  if(results.some(r=>r.status==='rejected'))throw Error('load')
+  const pending=new Map()
+  window.giftURLs=urls
+  window.fileURL=p=>{if(!urls.has(p))throw Error('missing media');return urls.get(p)}
+  window.giftLoad=async p=>{
+   if(urls.has(p))return urls.get(p)
+   if(!m.lazy[p])throw Error('missing clip')
+   if(!pending.has(p))pending.set(p,get(m.lazy[p]).then(b=>{
+    const url=URL.createObjectURL(new Blob([b],{type:'video/mp4'}))
+    urls.set(p,url);return url
+   }).finally(()=>pending.delete(p)))
+   return pending.get(p)
+  }
+  document.getElementById('welcome').textContent=m.css.replace(/url\(([\w.-]+)\)/g,(_,p)=>'url("'+fileURL(p)+'")')
+  document.title='Наш первый месяц переписки'
+  document.body.innerHTML=m.stage
+  document.body.append(document.createComment(m.notices))
+  const script=document.createElement('script')
+  script.textContent=m.logic
+  document.body.append(script)
+  script.remove()
+ }catch(err){
+  urls.forEach(u=>URL.revokeObjectURL(u))
+  button.disabled=false;field.readOnly=false;button.textContent='Открыть';field.value=''
+  status.textContent=!entered && err.name==='OperationError'?'Не попала. Попробуй ещё раз ♥':'Не загрузилось. Проверь интернет и попробуй ещё раз'
+ }
+}
+})()
+</script></body></html>
